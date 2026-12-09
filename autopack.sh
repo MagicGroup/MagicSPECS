@@ -1,4 +1,4 @@
-#!/bin/bash -x
+#!/bin/bash -x 
 # 返回值 
 # 1 = 无法准备源码，即不能下载源码或其它问题
 # 2 = spec 格式错误
@@ -6,7 +6,7 @@
 # 4 = 安装过程出错
 # 5 = 使用方法错误
 # 6 = 需要的命令没有安装
-# 7 = 没有 yum
+# 7 = 没有 dnf
 # 8 = spec名 或 目录名有问题
 # 9 = 不支持的架构
 #10 = 没有中文翻译
@@ -23,7 +23,7 @@ readonly DEFAULT_TOPDIR=$(rpm --eval "%{_topdir}")
 readonly DEFAULT_PACKAGER="Magic Group <magicgroup@linuxfans.org>"
 readonly DEFAULT_ARCH=$(uname -m)
 readonly DEFAULT_DOWNCOMMAND="wget"
-readonly MAGIC_SERVER="https://apt.linuxfans.org/magic/3.0/sources"  # HTTPS升级
+readonly MAGIC_SERVER="https://apt.linuxfans.org/magic/5.0/sources"  # HTTPS升级
 
 # 默认配置
 DEBUG=0
@@ -104,13 +104,13 @@ trap cleanup EXIT INT TERM
 # 进入脚本目录
 pushd "$(dirname "$0")" >/dev/null || exit 1
 
-# 检查命令 (修复逻辑: 先yum, 再sudo, 再命令)
+# 检查命令 (修复逻辑: 先dnf, 再sudo, 再命令)
 checkcommand() {
-    if [[ ! -f /bin/yum ]]; then
-        echo "错误: 需要yum命令 (退出7)"
+    if ! command -v yum >/dev/null 2>&1; then
+        echo "错误: 需要dnf命令 (退出7)"
         return 7
     fi
-    if [[ ! -f /bin/sudo ]]; then
+    if ! command -v sudo >/dev/null 2>&1; then
         echo "警告: 无sudo, 安装依赖将失败"
     fi
     local cmds=(rpm rpmbuild rpmspec spectool rpmdev-bumpspec)
@@ -119,8 +119,8 @@ checkcommand() {
         if ! command -v "$cmd" >/dev/null 2>&1; then
             echo "安装 $cmd..."
             local pkg
-            pkg=$(yum provides "*/$cmd" 2>/dev/null | head -1 | awk '{print $1}') || { echo "无法找到$cmd包 (退出6)"; return 6; }
-            debug_run sudo yum install -y "$pkg" || { echo "安装$cmd失败 (退出6)"; return 6; }
+            pkg=$(dnf provides "*/$cmd" 2>/dev/null | head -1 | awk '{print $1}') || { echo "无法找到$cmd包 (退出6)"; return 6; }
+            debug_run sudo dnf install -y "$pkg" || { echo "安装$cmd失败 (退出6)"; return 6; }
         fi
     done
     return 0
@@ -237,12 +237,12 @@ installbuildrequires() {
     [[ "$NODEPS" == 1 ]] && return 0
     local DIR="SPECS.?*/$PKGNAME"
     DIR=$(ls -d "$DIR" 2>/dev/null | head -1)
-    local SPECNAME=$(ls "$DIR"/*.spec")
+    local SPECNAME=$(ls "$DIR"/*.spec)
     local reqs=($(rpmspec -q --buildrequires "$SPECNAME" | cut -d ' ' -f1 | sort -u))
     for req in "${reqs[@]}"; do
         if ! rpm -q --whatprovides "$req" >/dev/null 2>&1; then  # 更好检查
             echo "安装依赖: $req"
-            debug_run sudo yum install -y --disablerepo="*" --enablerepo=magic "$req" || return 1
+            debug_run sudo dnf install -y --disablerepo="*" --enablerepo=magic "$req" || return 1
         fi
     done
     return 0
@@ -252,7 +252,7 @@ installbuildrequires() {
 build() {
     local DIR="SPECS.?*/$PKGNAME"
     DIR=$(ls -d "$DIR" 2>/dev/null | head -1)
-    local SPECNAME=$(ls "$DIR"/*.spec")
+    local SPECNAME=$(ls "$DIR"/*.spec)
     local NAME=$(basename "$SPECNAME")
     echo "构建 $PKGNAME..."
     debug_run rpmbuild -ba --clean --rmsource --rmspec $BUILDDEPS $NOCHECK "${TOPDIR:-$DEFAULT_TOPDIR}/SOURCES/$NAME" || { echo "构建失败, 检查$LOGFILE (退出3)"; return 3; }
@@ -265,12 +265,12 @@ build() {
 installrpms() {
     local DIR="SPECS.?*/$PKGNAME"
     DIR=$(ls -d "$DIR" 2>/dev/null | head -1)
-    local SPECNAME=$(ls "$DIR"/*.spec")
+    local SPECNAME=$(ls "$DIR"/*.spec)
     pushd "${TOPDIR:-$DEFAULT_TOPDIR}/RPMS/$ARCH/" >/dev/null
     [[ -d ../noarch ]] && mv ../noarch/*.rpm . 2>/dev/null || true
     [[ ! -d debuginfo ]] && mkdir debuginfo
     mv *debuginfo*.rpm debuginfo/ 2>/dev/null || true
-    local cmd="yum localinstall -y"
+    local cmd="dnf install -y"
     [[ "$FORCEINSTALLRPMS" == 1 ]] && cmd="rpm -Uvh --nodeps --force"
     debug_run sudo $cmd $(rpmspec -q --rpms "$SPECNAME") || { echo "安装失败 (退出4)"; popd >/dev/null; return 4; }
     popd >/dev/null
@@ -292,7 +292,7 @@ autoupdate() {
 autobumpspec() {
     local DIR="SPECS.?*/$PKGNAME"
     DIR=$(ls -d "$DIR" 2>/dev/null | head -1)
-    local SPECNAME=$(ls "$DIR"/*.spec")
+    local SPECNAME=$(ls "$DIR"/*.spec)
     local comment="${BUMP_COMMENT:-为 Magic 3.0 重建}"
     debug_run rpmdev-bumpspec -c "$comment" "$SPECNAME" || return 12
     cp -f "$SPECNAME" "${TOPDIR:-$DEFAULT_TOPDIR}/SOURCES/" || return 12
