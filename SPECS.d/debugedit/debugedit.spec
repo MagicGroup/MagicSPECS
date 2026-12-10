@@ -1,6 +1,6 @@
 Name: debugedit
 Version: 5.4
-Release: 1%{?dist}
+Release: 3%{?dist}
 Summary: Tools and scripts for creating debuginfo and source file distributions, collect build-ids and rewrite source paths in DWARF data for debugging, tracing and profiling.
 Summary (zh_CN.UTF-8): 用于创建调试信息和源文件分发、收集构建ID和重写DWARF数据中的源路径以进行调试、跟踪和分析的工具和脚本。
 License: GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -96,6 +96,12 @@ make check %{?_smp_mflags}
 %{_mandir}/man1/find-debuginfo.1*
 
 %changelog
+* Wed Dec 09 2026 Magic Group <magicgroup@linuxfans.org> - 5.4-3
+- 更新VCS到20261209
+
+* Wed Dec 09 2026 Magic Group <magicgroup@linuxfans.org> - 5.4-2
+- 更新VCS到20261209
+
 * Thu Oct 29 2026 Mark Wielaard <mjw@fedoraproject.org> - 5.4-1
 - New upstream 5.4 release
 - Remove debugedit-5.3-elflint-test.patch

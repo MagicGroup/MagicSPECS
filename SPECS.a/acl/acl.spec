@@ -1,15 +1,15 @@
 Summary: Access control list utilities
 Summary(zh_CN.UTF-8): 访问控制列表相关工具
 Name: acl
-Version: 2.2.52
-Release: 7%{?dist}
+Version: 2.4.0
+Release: 8%{?dist}
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires: gawk
 BuildRequires: gettext
 BuildRequires: libattr-devel
 BuildRequires: libtool
 Requires: libacl = %{version}-%{release}
-Source: http://download.savannah.gnu.org/releases-noredirect/acl/acl-%{version}.src.tar.gz
+Source: http://download.savannah.gnu.org/releases-noredirect/acl/acl-%{version}.tar.xz
 
 # fix a typo in setfacl(1) man page (#675451)
 Patch1: 0001-acl-2.2.49-bz675451.patch
@@ -72,10 +72,10 @@ libacl 的开发库。
 
 %prep
 %setup -q
-%patch1 -p1
-%patch3 -p1
-%patch4 -p1
-%patch5 -p1
+%patch -P1 -p1
+%patch -P3 -p1
+%patch -P4 -p1
+%patch -P5 -p1
 
 %build
 touch .census
@@ -146,6 +146,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_libdir}/libacl.so.*
 
 %changelog
+* Wed Dec 09 2026 Liu Di <liudidi@gmail.com> - 2.4.0-8
+- 更新到 2.4.0
+
 * Mon Nov 16 2015 Liu Di <liudidi@gmail.com> - 2.2.52-7
 - 为 Magic 3.0 重建
 

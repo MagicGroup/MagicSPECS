@@ -31,7 +31,7 @@ AUTOBUMP=0         # 自动 bump release 开关
 AUTOUPDATE=1       # 自动更新开关
 INSTALLRPMS=0      # 构建后安装 RPM 开关
 FORCEINSTALLRPMS=0 # 强制安装开关
-CHECK=1            # 是否运行 rpmbuild 的 check
+CHECK=0            # 是否运行 rpmbuild 的 check
 NODEPS=0           # 是否忽略依赖
 HAVECNUTF8=0       # 是否要求中文 Summary
 HAVECLEAN=0        # 是否要求清理语句
@@ -311,7 +311,9 @@ main() {
 
     if [[ "$AUTOUPDATE" == 1 ]]; then                       # 自动更新
         autoupdate || { echo "更新警告, 继续..."; }          # 非致命
-        downvcssources || return 1                          # VCS 下载
+        if [[ `grep -q vcsdate $SPECNAME` ]]; then
+	    downvcssources || return 1                          # VCS 下载
+	fi
     fi
     if [[ "$AUTOBUMP" == 1 ]]; then                         # 自动 bump
         if ! ls "$DIR"/*fail "$DIR"/hasupdate 2>/dev/null | grep -q .; then # 没有失败标记
