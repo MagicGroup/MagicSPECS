@@ -1,10 +1,10 @@
-%global DATE 20261029
-%global gitrev 9854b2abd1c53ec5909a0c6fc2a89d27110865e9
+%global DATE 20261204
+%global gitrev b7e1b7cdaffdc8c57e3b889e76ab4f70bcd4baea
 %global gcc_version 16.2.1
 %global gcc_major 16
 # Note, gcc_release must be integer, if you want to add suffixes to
 # %%{release}, append them after %%{gcc_release} on Release: line.
-%global gcc_release 3
+%global gcc_release 5
 %global nvptx_tools_gitrev 212da2e781ed0f9423824e85eb04819958513f7a
 %global newlib_cygwin_gitrev d35cc82b5ec15bb8a5fe0fe11e183d1887992e99
 %global _unpackaged_files_terminate_build 0
@@ -164,9 +164,9 @@
 %endif
 %else
 %dnl rhel != 10
-%if 0%{?fedora} >= 45
+%if 0%{?fedora} >= 46
 %ifnarch %{ix86}
-%global build_cross 0
+%global build_cross 1
 %else
 %global build_cross 0
 %endif
@@ -177,8 +177,8 @@
 %if 0%{?rhel} >= 10
 %global build_sysroot 0
 %else
-%if 0%{?fedora} >= 45
-%global build_sysroot 0
+%if 0%{?fedora} >= 46
+%global build_sysroot 1
 %else
 %global build_sysroot 0
 %endif
@@ -1716,6 +1716,9 @@ OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/-mcpu=ultrasparc/-mtune=ultrasparc/g;s/-mcp
 %endif
 %ifarch %{ix86}
 OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/-march=i.86//g'`
+%endif
+%ifarch loongarch64
+OPT_FLAGS="$OPT_FLAGS -gdwarf-4"
 %endif
 OPT_FLAGS=`echo "$OPT_FLAGS" | sed -e 's/[[:blank:]]\+/ /g'`
 case "$OPT_FLAGS" in
