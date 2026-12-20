@@ -1,0 +1,77 @@
+From 64d680246af169f45bcc2ef9f61f3ab1ae218f93 Mon Sep 17 00:00:00 2001
+From: Tulio Magno Quites Machado Filho <tuliom@redhat.com>
+Date: Tue, 13 Oct 2026 14:55:49 -0300
+Subject: [PATCH] Avoid implicit conversions
+
+Ensure the following conversions are explicit in order to avoid errors
+reported by the compiler, e.g.:
+
+error: implicit conversion changes signedness: 'uint32_t' (aka 'unsigned int') to 'Py_ssize_t' (aka 'int') [-Werror,-Wsign-conversion]
+
+This fixes issues on 32-bit x86.
+
+(cherry picked from commit ee0382688c026b95711fd142f4912cc132a3ae30)
+---
+ src/nb_func.cpp | 8 ++++----
+ src/nb_type.cpp | 4 ++--
+ 2 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/src/nb_func.cpp b/src/nb_func.cpp
+index d9e1fee..b86397c 100644
+--- a/src/nb_func.cpp
++++ b/src/nb_func.cpp
+@@ -1639,12 +1639,12 @@ PyObject *nb_func_get_nb_signature(PyObject *self, void *) {
+              *defaults = nullptr;
+ 
+     func_data *f = nb_func_data(self);
+-    uint32_t count = (uint32_t) Py_SIZE(self);
++    Py_ssize_t count = Py_SIZE(self);
+     PyObject *result = PyTuple_New(count);
+     if (!result)
+         return nullptr;
+ 
+-    for (uint32_t i = 0; i < count; ++i) {
++    for (Py_ssize_t i = 0; i < count; ++i) {
+         docstr = item = sigstr = defaults = nullptr;
+ 
+         const func_data *fi = f + i;
+@@ -1665,7 +1665,7 @@ PyObject *nb_func_get_nb_signature(PyObject *self, void *) {
+         item = PyTuple_New(3);
+         sigstr = PyUnicode_FromString(buf.get());
+         if (n_default_args) {
+-            defaults = PyTuple_New(n_default_args);
++            defaults = PyTuple_New((Py_ssize_t) n_default_args);
+         } else {
+             defaults = Py_None;
+             Py_INCREF(defaults);
+@@ -1699,7 +1699,7 @@ PyObject *nb_func_get_nb_signature(PyObject *self, void *) {
+         NB_TUPLE_SET_ITEM(item, 0, sigstr);
+         NB_TUPLE_SET_ITEM(item, 1, docstr);
+         NB_TUPLE_SET_ITEM(item, 2, defaults);
+-        NB_TUPLE_SET_ITEM(result, (Py_ssize_t) i, item);
++        NB_TUPLE_SET_ITEM(result, i, item);
+     }
+ 
+     return result;
+diff --git a/src/nb_type.cpp b/src/nb_type.cpp
+index f31e498..8f1344b 100644
+--- a/src/nb_type.cpp
++++ b/src/nb_type.cpp
+@@ -24,12 +24,12 @@ NAMESPACE_BEGIN(NB_NAMESPACE)
+ NAMESPACE_BEGIN(detail)
+ 
+ static PyObject **nb_dict_ptr(PyObject *self, PyTypeObject *tp) {
+-    Py_ssize_t dictoffset = nb_type_data(tp)->dictoffset;
++    Py_ssize_t dictoffset = (Py_ssize_t) nb_type_data(tp)->dictoffset;
+     return dictoffset ? (PyObject **) ((uint8_t *) self + dictoffset) : nullptr;
+ }
+ 
+ static PyObject **nb_weaklist_ptr(PyObject *self, PyTypeObject *tp) {
+-    Py_ssize_t weaklistoffset = nb_type_data(tp)->weaklistoffset;
++    Py_ssize_t weaklistoffset = (Py_ssize_t) nb_type_data(tp)->weaklistoffset;
+     return weaklistoffset ? (PyObject **) ((uint8_t *) self + weaklistoffset) : nullptr;
+ }
+ 
+-- 
+2.56.0
+
